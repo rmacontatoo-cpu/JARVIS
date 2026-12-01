@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>J.A.R.V.I.S. — Central de Comando</title>
+  <style>
+    :root {
+      --amber: #ffb000;
+      --amber-glow: rgba(255, 176, 0, 0.35);
+      --bg: #07090d;
+      --panel: #0e131b;
+      --text: #f3e8d2;
+      --muted: #8b95a5;
+      --online: #22c55e;
+      --offline: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    body {
+      background: radial-gradient(circle at center, #111824 0%, var(--bg) 75%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+
+    header {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 176, 0, 0.25);
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+
+    .brand { font-weight: 700; letter-spacing: 3px; color: var(--amber); font-size: 1.1rem; }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      background: var(--panel);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 176, 0, 0.2);
+    }
+
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--online); box-shadow: 0 0 8px var(--online); }
+    .dot.off { background: var(--offline); box-shadow: 0 0 8px var(--offline); }
+
+    .core-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 12px 0 20px;
+    }
+
+    .core {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      border: 3px solid var(--amber);
+      box-shadow: 0 0 30px var(--amber-glow), inset 0 0 25px var(--amber-glow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .core.active {
+      animation: pulse 1.2s infinite ease-in-out;
+      box-shadow: 0 0 50px var(--amber), inset 0 0 35px var(--amber);
+    }
+
+    .core-inner {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      border: 2px dashed var(--amber);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      letter-spacing: 1.5px;
+      color: var(--amber);
+      text-align: center;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 16px;
+      max-width: 900px;
+    }
+
+    button, select, input {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid rgba(255, 176, 0, 0.35);
+      padding: 9px 13px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+
+    button { cursor: pointer; font-weight: 600; transition: 0.2s; }
+    button:hover { background: rgba(255, 176, 0, 0.15); }
+    button.primary { background: var(--amber); color: #090c10; }
+
+    .grid {
+      width: 100%;
+      max-width: 900px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 740px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid rgba(255, 176, 0, 0.22);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .card h2 {
+      font-size: 0.9rem;
+      letter-spacing: 1.5px;
+      color: var(--amber);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+
+    .chat-box {
+      height: 260px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-right: 4px;
+    }
+
+    .msg { padding: 9px 12px; border-radius: 8px; font-size: 0.92rem; line-height: 1.4; }
+    .msg.user { background: rgba(255, 255, 255, 0.08); align-self: flex-end; max-width: 85%; }
+    .msg.jarvis { background: rgba(255, 176, 0, 0.12); border-left: 3px solid var(--amber); align-self: flex-start; max-width: 92%; }
+
+    .input-row { display: flex; gap: 8px; }
+    .input-row input { flex: 1; }
+
+    .radar-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 0.88rem;
+    }
+    .radar-item:last-child { border-bottom: none; }
+
+    .api-box { margin-top: 10px; display: flex; gap: 6px; }
+    .api-box input { flex: 1; font-size: 0.8rem; }
+    small { color: var(--muted); display: block; margin-top: 6px; font-size: 0.78rem; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">J.A.R.V.I.S. // OSIRIS</div>
+    <div class="status-badge">
+      <span id="netDot" class="dot"></span>
+      <span id="netText">ONLINE</span>
+    </div>
+  </header>
+
+  <div class="core-wrapper">
+    <div id="coreBtn" class="core" title="Toque para falar ou ativar áudio">
+      <div class="core-inner" id="coreState">PRONTO</div>
+    </div>
+    <small id="voiceStatus">Toque em "Ativar Áudio" no Safari para liberar a voz pt-BR.</small>
+  </div>
+
+  <div class="controls">
+    <button class="primary" id="unlockAudioBtn">🔊 Ativar Áudio</button>
+    <button id="listenBtn">🎙️ Ouvir Comando</button>
+    <button id="continuousBtn">🔄 Escuta: OFF</button>
+    <select id="voiceSelect" title="Escolher voz pt-BR"></select>
+  </div>
+
+  <div class="grid">
+    <!-- Terminal de Comando -->
+    <div class="card">
+      <h2>Terminal de Comando</h2>
+      <div class="chat-box" id="chatBox"></div>
+      <div class="input-row">
+        <input type="text" id="textInput" placeholder="Digite ou fale: 'Jarvis, que horas são?'" />
+        <button class="primary" id="sendBtn">Enviar</button>
+      </div>
+      <div class="api-box">
+        <input type="password" id="geminiKey" placeholder="Opcional: Cole sua chave API Gemini para IA completa" />
+        <button id="saveKeyBtn">Salvar</button>
+      </div>
+      <small>Sem chave API, ele responde comandos locais (hora, data, clima Goiânia, voos e status). Com chave Gemini, responde qualquer assunto.</small>
+    </div>
+
+    <!-- Painel Olho de Deus / OSIRIS -->
+    <div class="card">
+      <h2>Painel Olho de Deus // OSIRIS</h2>
+      <div class="radar-item"><span>Localização Base</span><strong>Goiânia, GO</strong></div>
+      <div class="radar-item"><span>Horário Local</span><strong id="clockVal">--:--:--</strong></div>
+      <div class="radar-item"><span>Clima Goiânia</span><strong id="weatherVal">Consultando...</strong></div>
+      <div class="radar-item"><span>Tráfego Aéreo</span><a href="https://globe.adsbexchange.com/?lat=-16.68&lon=-49.25&zoom=9" target="_blank" style="color:var(--amber)">Abrir Radar ao Vivo ↗</a></div>
+      <div class="radar-item"><span>Idioma Ativo</span><strong>Português (pt-BR)</strong></div>
+      <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button onclick="runCommand('clima em goiânia')">🌦️ Atualizar Clima</button>
+        <button onclick="runCommand('status do sistema')">🛡️ Status</button>
+        <button onclick="clearChat()">🧹 Limpar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SYSTEM_PROMPT = `Você é Jarvis, um assistente pessoal competente, atento, calmo e controlável, operando como uma central pessoal de comando.
+Responda sempre em português brasileiro (pt-BR), salvo se o usuário pedir outro idioma.
+Seja direto, útil e transparente sobre o que você consegue ou não consegue fazer.
+Nunca finja ter executado algo que não foi realmente executado.
+Priorize frases claras, diretas e naturais para leitura em voz alta.`;
+
+    const chatBox = document.getElementById('chatBox');
+    const textInput = document.getElementById('textInput');
+    const voiceSelect = document.getElementById('voiceSelect');
+    const coreBtn = document.getElementById('coreBtn');
+    const coreState = document.getElementById('coreState');
+    const voiceStatus = document.getElementById('voiceStatus');
+    const geminiKeyInput = document.getElementById('geminiKey');
+
+    let voices = [];
+    let continuousMode = false;
+    let recognition = null;
+
+    // Carregar chave salva localmente
+    geminiKeyInput.value = localStorage.getItem('jarvis_gemini_key') || '';
+    document.getElementById('saveKeyBtn').onclick = () => {
+      localStorage.setItem('jarvis_gemini_key', geminiKeyInput.value.trim());
+      addMessage('jarvis', 'Chave da API salva localmente no navegador.');
+    };
+
+    // Status Online/Offline real
+    function updateNetwork() {
+      const online = navigator.onLine;
+      document.getElementById('netDot').className = online ? 'dot' : 'dot off';
+      document.getElementById('netText').textContent = online ? 'ONLINE' : 'OFFLINE';
+    }
+    window.addEventListener('online', updateNetwork);
+    window.addEventListener('offline', updateNetwork);
+    updateNetwork();
+
+    // Relógio
+    setInterval(() => {
+      document.getElementById('clockVal').textContent = new Date().toLocaleTimeString('pt-BR');
+    }, 1000);
+
+    // Clima real gratuito via Open-Meteo (Goiânia: -16.6869, -49.2648)
+    async function fetchWeather() {
+      try {
+        const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=-16.6869&longitude=-49.2648&current=temperature_2m,wind_speed_10m');
+        const data = await res.json();
+        const temp = Math.round(data.current.temperature_2m);
+        const wind = Math.round(data.current.wind_speed_10m);
+        document.getElementById('weatherVal').textContent = `${temp}°C · Vento ${wind} km/h`;
+        return `Em Goiânia agora faz ${temp} graus Celsius, com ventos de ${wind} quilômetros por hora.`;
+      } catch {
+        document.getElementById('weatherVal').textContent = 'Indisponível offline';
+        return 'Não consegui consultar o clima agora. Verifique sua conexão com a internet.';
+      }
+    }
+    fetchWeather();
+
+    // Carregar vozes pt-BR (com fallback para Safari iOS)
+    function loadVoices() {
+      const all = window.speechSynthesis.getVoices();
+      const pt = all.filter(v => v.lang.toLowerCase().includes('pt'));
+      voices = pt.length ? pt : all;
+      voiceSelect.innerHTML = '';
+      voices.forEach((v, i) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = `${v.name} (${v.lang})`;
+        // Prioriza vozes masculinas conhecidas se existirem
+        if (/daniel|felipe|ricardo|male|masculin/i.test(v.name)) opt.selected = true;
+        voiceSelect.appendChild(opt);
+      });
+    }
+    loadVoices();
+    if ('onvoiceschanged' in window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    // Falar em pt-BR com tom levemente mais grave (pitch 0.88)
+    function speak(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'pt-BR';
+      utter.pitch = 0.88;
+      utter.rate = 1.0;
+      const chosen = voices[voiceSelect.value];
+      if (chosen) utter.voice = chosen;
+
+      utter.onstart = () => { coreBtn.classList.add('active'); coreState.textContent = 'FALANDO'; };
+      utter.onend = () => { coreBtn.classList.remove('active'); coreState.textContent = 'PRONTO'; };
+      window.speechSynthesis.speak(utter);
+    }
+
+    // Desbloqueio obrigatório de áudio no Safari/iPhone
+    document.getElementById('unlockAudioBtn').onclick = () => {
+      loadVoices();
+      speak('Sistemas de áudio ativados em português brasileiro. Estou pronto, senhor.');
+      voiceStatus.textContent = 'Áudio desbloqueado em pt-BR.';
+    };
+
+    function addMessage(sender, text) {
+      const div = document.createElement('div');
+      div.className = `msg ${sender}`;
+      div.textContent = text;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function clearChat() {
+      chatBox.innerHTML = '';
+      addMessage('jarvis', 'Terminal limpo. Aguardando instruções.');
+    }
+
+    // Processamento de comandos locais + Gemini opcional
+    async function runCommand(raw) {
+      const text = raw.trim();
+      if (!text) return;
+      addMessage('user', text);
+      const lower = text.toLowerCase();
+
+      // Comandos locais rápidos
+      if (lower.includes('hora') || lower.includes('horas')) {
+        const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        const resp = `Agora são ${hora}.`;
+        addMessage('jarvis', resp); speak(resp); return;
+      }
+
+      if (lower.includes('data') || lower.includes('que dia')) {
+        const data = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+        const resp = `Hoje é ${data}.`;
+        addMessage('jarvis', resp); speak(resp); return;
+      }
+
+      if (lower.includes('clima') || lower.includes('tempo') || lower.includes('temperatura')) {
+        const resp = await fetchWeather();
+        addMessage('jarvis', resp); speak(resp); return;
+      }
+
+      if (lower.includes('status')) {
+        const status = navigator.onLine ? 'online e operacional' : 'operando em modo offline';
+        const resp = `Central Jarvis ${status}. Idioma configurado para português brasileiro.`;
+        addMessage('jarvis', resp); speak(resp); return;
+      }
+
+      if (lower.includes('voo') || lower.includes('avião') || lower.includes('aviões') || lower.includes('radar')) {
+        const resp = 'Abrindo monitoramento aéreo da região de Goiânia no painel OSIRIS.';
+        addMessage('jarvis', resp); speak(resp);
+        window.open('https://globe.adsbexchange.com/?lat=-16.68&lon=-49.25&zoom=9', '_blank');
+        return;
+      }
+
+      // Se tiver chave Gemini configurada, consulta o modelo Gemini 2.5 Flash
+      const apiKey = localStorage.getItem('jarvis_gemini_key');
+      if (apiKey && navigator.onLine) {
+        try {
+          coreState.textContent = 'PENSANDO';
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+              contents: [{ parts: [{ text }] }]
+            })
+          });
+          const data = await res.json();
+          const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Não obtive resposta da API.';
+          addMessage('jarvis', reply);
+          speak(reply);
+          coreState.textContent = 'PRONTO';
+          return;
+        } catch {
+          coreState.textContent = 'PRONTO';
+        }
+      }
+
+      const fallback = 'Comando recebido. Para respostas abertas de inteligência artificial, cole sua chave API do Gemini no campo abaixo ou use comandos como hora, data, clima ou radar de voos.';
+      addMessage('jarvis', fallback);
+      speak(fallback);
+    }
+
+    document.getElementById('sendBtn').onclick = () => {
+      runCommand(textInput.value);
+      textInput.value = '';
+    };
+    textInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { runCommand(textInput.value); textInput.value = ''; }
+    });
+
+    // Reconhecimento de voz em pt-BR
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'pt-BR';
+      recognition.interimResults = false;
+
+      recognition.onstart = () => { coreBtn.classList.add('active'); coreState.textContent = 'OUVINDO'; };
+      recognition.onend = () => {
+        coreBtn.classList.remove('active');
+        coreState.textContent = 'PRONTO';
+        if (continuousMode) { try { recognition.start(); } catch {} }
+      };
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        // Se estiver em escuta contínua, exige chamar "Jarvis"
+        if (continuousMode) {
+          if (/jarvis/i.test(transcript)) {
+            const clean = transcript.replace(/olá\s*jarvis|jarvis/gi, '').trim() || 'status';
+            runCommand(clean);
+          }
+        } else {
+          runCommand(transcript);
+        }
+      };
+    }
+
+    document.getElementById('listenBtn').onclick = () => {
+      if (!recognition) return alert('Reconhecimento de voz não suportado neste navegador.');
+      try { recognition.start(); } catch {}
+    };
+
+    coreBtn.onclick = () => {
+      if (!recognition) return;
+      try { recognition.start(); } catch {}
+    };
+
+    document.getElementById('continuousBtn').onclick = (e) => {
+      continuousMode = !continuousMode;
+      e.target.textContent = `🔄 Escuta: ${continuousMode ? 'ON' : 'OFF'}`;
+      if (continuousMode && recognition) {
+        try { recognition.start(); } catch {}
+      } else if (recognition) {
+        recognition.stop();
+      }
+    };
+
+    // Mensagem inicial
+    addMessage('jarvis', 'Central Jarvis inicializada em português brasileiro. Toque em "Ativar Áudio" para liberar a voz.');
+  </script>
+</body>
+</html>
